@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BugSense Paddy Box - Executive Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Sarabun', 'Prompt', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-brand-500 p-2 rounded-lg text-slate-900">
+                    <i data-lucide="bug" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">BugSense Paddy Box</h1>
+                    <p class="text-xs text-slate-400">วิทยาลัยอาชีวศึกษาสุรินทร์ • Surin Vocational College</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                    <span class="w-2 h-2 mr-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                    ระบบพร้อมใช้งาน
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        <!-- Page Title & Control Panel -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">หน้ารายงานโครงสร้างต้นทุนและจำลองผลตอบแทน</h2>
+                <p class="text-slate-500 text-sm mt-1">วิเคราะห์งบประมาณ อุปกรณ์ฮาร์ดแวร์ และประมาณการกำไรจากการดำเนินงาน</p>
+            </div>
+            
+            <!-- Controls -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <!-- Mode Selector -->
+                <div class="flex bg-slate-200/80 p-1 rounded-lg">
+                    <button id="btnRetail" onclick="setMode('retail')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-md text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm">
+                        ขายปลีก (งานสั่งทำ)
+                    </button>
+                    <button id="btnFactory" onclick="setMode('factory')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                        ขายส่ง (ผลิตโรงงาน)
+                    </button>
+                </div>
+
+                <!-- Quantity Slider -->
+                <div class="flex items-center space-x-3 px-2">
+                    <label for="qtyInput" class="text-xs font-medium text-slate-600 whitespace-nowrap">จำนวนผลิต:</label>
+                    <input type="number" id="qtyInput" value="100" min="1" max="1000" onchange="updateCalculations()" class="w-20 px-2 py-1 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-brand-500 focus:outline-none font-semibold text-center">
+                    <span class="text-xs text-slate-500">ชุด</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric KPI Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            <!-- Unit Cost -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">ต้นทุนผลิตต่อชุด</p>
+                    <h3 id="cardUnitCost" class="text-2xl font-bold text-slate-900 mt-1">฿7,820</h3>
+                    <p id="cardUnitCostSub" class="text-xs text-slate-400 mt-1">ราคาวัสดุ/อุปกรณ์จริง</p>
+                </div>
+                <div class="p-3 bg-amber-50 rounded-xl text-amber-600">
+                    <i data-lucide="cpu" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Unit Price -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">ราคาเสนอขายต่อชุด</p>
+                    <h3 id="cardUnitPrice" class="text-2xl font-bold text-slate-900 mt-1">฿10,700</h3>
+                    <p id="cardUnitPriceSub" class="text-xs text-slate-400 mt-1">รวมค่าบริการ & ระบบ</p>
+                </div>
+                <div class="p-3 bg-blue-50 rounded-xl text-blue-600">
+                    <i data-lucide="tag" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Total Revenue -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">รายรับรวม (<span class="qtyLabel">100</span> ชุด)</p>
+                    <h3 id="cardTotalRevenue" class="text-2xl font-bold text-slate-900 mt-1">฿1,070,000</h3>
+                    <p id="cardMargin" class="text-xs text-emerald-600 font-medium mt-1">อัตรากำไร 26.9%</p>
+                </div>
+                <div class="p-3 bg-indigo-50 rounded-xl text-indigo-600">
+                    <i data-lucide="dollar-sign" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Total Profit -->
+            <div class="bg-gradient-to-br from-brand-800 to-brand-900 text-white p-5 rounded-2xl shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-emerald-200 uppercase tracking-wider">กำไรสุทธิคาดการณ์</p>
+                    <h3 id="cardTotalProfit" class="text-2xl font-bold mt-1 text-white">฿288,000</h3>
+                    <p id="cardProfitPerUnit" class="text-xs text-emerald-200 mt-1">กำไร ฿2,880 / ชุด</p>
+                </div>
+                <div class="p-3 bg-white/10 rounded-xl text-emerald-300 backdrop-blur-sm">
+                    <i data-lucide="trending-up" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visual Analytics section -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Cost Breakdown Chart -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 lg:col-span-1 flex flex-col">
+                <div class="mb-4">
+                    <h3 class="font-bold text-slate-900">สัดส่วนต้นทุนอุปกรณ์</h3>
+                    <p class="text-xs text-slate-500">จำแนกตามมูลค่าส่วนประกอบ</p>
+                </div>
+                <div class="relative flex-grow flex items-center justify-center min-h-[240px]">
+                    <canvas id="costChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Project Highlights & Features -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 lg:col-span-2 flex flex-col justify-between">
+                <div>
+                    <h3 class="font-bold text-slate-900 mb-2">จุดเด่นนวัตกรรม BugSense Paddy Box</h3>
+                    <p class="text-sm text-slate-600 mb-4">กล่องดักและตรวจจับศัตรูพืชอัจฉริยะสำหรับแปลงนาข้าว พัฒนาโดยวิทยาลัยอาชีวศึกษาสุรินทร์ ผสานเทคโนโลยี IoT และพลังงานสะอาด</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-2">
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 flex items-start space-x-3">
+                            <div class="p-2 bg-emerald-100 rounded-lg text-emerald-700 mt-0.5">
+                                <i data-lucide="sun" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-800">ระบบพลังงานโซลาร์เซลล์</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">ทำงานได้ต่อเนื่อง 24 ชั่วโมง พร้อมระบบจัดการพลังงานแบตเตอรี่สำรอง</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 flex items-start space-x-3">
+                            <div class="p-2 bg-blue-100 rounded-lg text-blue-700 mt-0.5">
+                                <i data-lucide="wifi" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-800">เชื่อมต่อไร้สาย 4G/LTE</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">ส่งข้อมูลแมลงและรูปภาพผ่านอินเทอร์เน็ตได้ทุกที่ พร้อมซิมใช้งานนาน 12 เดือน</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 flex items-start space-x-3">
+                            <div class="p-2 bg-purple-100 rounded-lg text-purple-700 mt-0.5">
+                                <i data-lucide="camera" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-800">กล้องตรวจจับ & ไฟล่อแมลง</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">ชุดไฟล่อแมลงเฉพาะทาง พร้อมกล้องถ่ายภาพส่งตรงเข้าบอร์ดประมวลผล</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 flex items-start space-x-3">
+                            <div class="p-2 bg-amber-100 rounded-lg text-amber-700 mt-0.5">
+                                <i data-lucide="microchip" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-800">บอร์ดควบคุม Arduino UNO</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">เสถียรภาพสูง ประมวลผลและสั่งการพัดลมระบายอากาศอัตโนมัติ</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                    <span>สถานะพัฒนา: พร็อพโต้ไทป์สำเร็จพร้อมขยายการผลิต</span>
+                    <span class="font-medium text-brand-700">Surin Vocational College © 2026</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed BOM Table -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-slate-900">ตารางแสดงรายการอุปกรณ์และประมาณการงบประมาณ (BOM)</h3>
+                    <p class="text-xs text-slate-500">เปรียบเทียบต้นทุนและราคาขายปลีก vs ราคาคิดใหม่ (ขายส่งระดับโรงงาน)</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span id="currentModeBadge" class="px-3 py-1 bg-amber-100 text-amber-800 text-xs font-medium rounded-full">
+                        โหมดปัจจุบัน: ขายปลีก (ต่อชุด)
+                    </span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs sm:text-sm">
+                    <thead class="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                        <tr>
+                            <th class="py-3.5 px-4 text-center">#</th>
+                            <th class="py-3.5 px-4">รายการอุปกรณ์ / ระบบ</th>
+                            <th class="py-3.5 px-4 text-right">ทุนจริง</th>
+                            <th class="py-3.5 px-4 text-right">ราคาขายจริง</th>
+                            <th class="py-3.5 px-4 text-right">ทุนโรงงาน</th>
+                            <th class="py-3.5 px-4 text-right">ราคาขายส่ง</th>
+                            <th class="py-3.5 px-4 text-right bg-slate-100/70 font-bold text-slate-800">คำนวณรวม (<span class="qtyLabel">100</span> ชุด)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bomTableBody" class="divide-y divide-slate-100 text-slate-700">
+                        <!-- Dynamic content filled via JavaScript -->
+                    </tbody>
+                    <tfoot class="bg-slate-900 text-white font-bold text-sm">
+                        <tr>
+                            <td colspan="2" class="py-4 px-4 text-right">รวมราคาทั้งสิ้น (ต่อ 1 ชุด):</td>
+                            <td id="footCostReal" class="py-4 px-4 text-right text-amber-300">฿7,820</td>
+                            <td id="footSellReal" class="py-4 px-4 text-right text-blue-300">฿10,700</td>
+                            <td id="footCostFactory" class="py-4 px-4 text-right text-amber-300">฿3,910</td>
+                            <td id="footSellFactory" class="py-4 px-4 text-right text-blue-300">฿5,350</td>
+                            <td id="footGrandTotal" class="py-4 px-4 text-right bg-brand-700 text-emerald-100 font-extrabold">฿1,070,000</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            <p>ระบบรายงานและคำนวณงบประมาณ BugSense Paddy Box • วิทยาลัยอาชีวศึกษาสุรินทร์</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Data & Logic -->
+    <script>
+        // BOM Data Source
+        const bomData = [
+            { id: 1, name: 'บอร์ด Arduino UNO R4/Q', costReal: 2300, sellReal: 2800, costFactory: 1150, sellFactory: 1400 },
+            { id: 2, name: 'พาวเวอร์แบงก์ (Power Bank)', costReal: 300, sellReal: 500, costFactory: 150, sellFactory: 250 },
+            { id: 3, name: 'ตัวปล่อยสัญญาณอินเทอร์เน็ต (Router)', costReal: 500, sellReal: 800, costFactory: 250, sellFactory: 400 },
+            { id: 4, name: 'USB Hub', costReal: 550, sellReal: 900, costFactory: 275, sellFactory: 450 },
+            { id: 5, name: 'สาย USB ส่งข้อมูล', costReal: 200, sellReal: 350, costFactory: 100, sellFactory: 175 },
+            { id: 6, name: 'ตัวกล่องเคส (Housing Box)', costReal: 450, sellReal: 750, costFactory: 225, sellFactory: 375 },
+            { id: 7, name: 'กล้องเว็บแคม ตรวจจับภาพ', costReal: 650, sellReal: 900, costFactory: 325, sellFactory: 450 },
+            { id: 8, name: 'แผงโซลาร์เซลล์พลังงานแสงอาทิตย์', costReal: 400, sellReal: 650, costFactory: 200, sellFactory: 325 },
+            { id: 9, name: 'ขาตั้งกล่อง / ขาตั้งกล้อง', costReal: 300, sellReal: 500, costFactory: 150, sellFactory: 250 },
+            { id: 10, name: 'ชุดไฟล่อแมลง', costReal: 250, sellReal: 400, costFactory: 125, sellFactory: 200 },
+            { id: 11, name: 'ซิมอินเทอร์เน็ต (12 เดือน)', costReal: 900, sellReal: 1000, costFactory: 450, sellFactory: 500 },
+            { id: 12, name: 'ค่าพัฒนาระบบ BugSense Paddy Box', costReal: 900, sellReal: 900, costFactory: 450, sellFactory: 450 },
+            { id: 13, name: 'พัดลมระบายอากาศ', costReal: 120, sellReal: 250, costFactory: 60, sellFactory: 125 }
+        ];
+
+        let currentMode = 'retail';
+        let chartInstance = null;
+
+        function formatMoney(amount) {
+            return '฿' + amount.toLocaleString('th-TH');
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            const btnRetail = document.getElementById('btnRetail');
+            const btnFactory = document.getElementById('btnFactory');
+            const badge = document.getElementById('currentModeBadge');
+
+            if (mode === 'retail') {
+                btnRetail.className = 'flex-1 sm:flex-none px-4 py-1.5 rounded-md text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
+                btnFactory.className = 'flex-1 sm:flex-none px-4 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+                badge.className = 'px-3 py-1 bg-amber-100 text-amber-800 text-xs font-medium rounded-full';
+                badge.innerText = 'โหมดปัจจุบัน: ขายปลีก (งานสั่งทำ)';
+            } else {
+                btnFactory.className = 'flex-1 sm:flex-none px-4 py-1.5 rounded-md text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
+                btnRetail.className = 'flex-1 sm:flex-none px-4 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+                badge.className = 'px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-medium rounded-full';
+                badge.innerText = 'โหมดปัจจุบัน: ขายส่ง (ผลิตโรงงาน)';
+            }
+
+            updateCalculations();
+        }
+
+        function updateCalculations() {
+            const qty = parseInt(document.getElementById('qtyInput').value) || 1;
+            
+            document.querySelectorAll('.qtyLabel').forEach(el => el.innerText = qty);
+
+            let unitCost = 0;
+            let unitPrice = 0;
+
+            bomData.forEach(item => {
+                unitCost += (currentMode === 'retail') ? item.costReal : item.costFactory;
+                unitPrice += (currentMode === 'retail') ? item.sellReal : item.sellFactory;
+            });
+
+            const unitProfit = unitPrice - unitCost;
+            const totalRevenue = unitPrice * qty;
+            const totalCost = unitCost * qty;
+            const totalProfit = unitProfit * qty;
+            const margin = ((unitProfit / unitPrice) * 100).toFixed(1);
+
+            document.getElementById('cardUnitCost').innerText = formatMoney(unitCost);
+            document.getElementById('cardUnitPrice').innerText = formatMoney(unitPrice);
+            document.getElementById('cardTotalRevenue').innerText = formatMoney(totalRevenue);
+            document.getElementById('cardTotalProfit').innerText = formatMoney(totalProfit);
+            document.getElementById('cardMargin').innerText = `อัตรากำไร ${margin}%`;
+            document.getElementById('cardProfitPerUnit').innerText = `กำไร ${formatMoney(unitProfit)} / ชุด`;
+
+            const tbody = document.getElementById('bomTableBody');
+            tbody.innerHTML = '';
+
+            bomData.forEach((item, index) => {
+                const activePrice = (currentMode === 'retail') ? item.sellReal : item.sellFactory;
+                const rowTotal = activePrice * qty;
+
+                const tr = document.createElement('tr');
+                tr.className = index % 2 === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/50 hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-medium text-slate-400">${item.id}</td>
+                    <td class="py-3 px-4 font-medium text-slate-800">${item.name}</td>
+                    <td class="py-3 px-4 text-right text-slate-500">${formatMoney(item.costReal)}</td>
+                    <td class="py-3 px-4 text-right font-medium text-slate-700">${formatMoney(item.sellReal)}</td>
+                    <td class="py-3 px-4 text-right text-slate-500">${formatMoney(item.costFactory)}</td>
+                    <td class="py-3 px-4 text-right font-medium text-slate-700">${formatMoney(item.sellFactory)}</td>
+                    <td class="py-3 px-4 text-right font-bold text-emerald-700 bg-slate-50/80">${formatMoney(rowTotal)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('footGrandTotal').innerText = formatMoney(totalRevenue);
+
+            renderChart();
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('costChart').getContext('2d');
+            
+            const sorted = [...bomData].sort((a, b) => {
+                const valA = currentMode === 'retail' ? a.costReal : a.costFactory;
+                const valB = currentMode === 'retail' ? b.costReal : b.costFactory;
+                return valB - valA;
+            });
+
+            const labels = [];
+            const data = [];
+            let otherSum = 0;
+
+            sorted.forEach((item, idx) => {
+                const val = currentMode === 'retail' ? item.costReal : item.costFactory;
+                if (idx < 4) {
+                    labels.push(item.name);
+                    data.push(val);
+                } else {
+                    otherSum += val;
+                }
+            });
+            labels.push('อื่นๆ');
+            data.push(otherSum);
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            '#16a34a',
+                            '#2563eb',
+                            '#d97706',
+                            '#9333ea',
+                            '#64748b'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                font: {
+                                    family: 'Prompt',
+                                    size: 11
+                                }
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateCalculations();
+        });
+    </script>
+</body>
+</html>
